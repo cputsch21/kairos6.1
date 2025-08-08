@@ -1,5 +1,13 @@
 import type { Metadata } from 'next';
+import { Raleway } from 'next/font/google';
 import './globals.css';
+
+const raleway = Raleway({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-raleway',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'Kairos - Daily Thought Assistant',
@@ -13,7 +21,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="antialiased">
+      <head>
+        {/* Google Fonts */}
+        <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;700&family=Source+Sans+Pro:wght@400;700&display=swap" rel="stylesheet" />
+      </head>
+      <body className={`antialiased ${raleway.variable}`}>
         {children}
       </body>
     </html>

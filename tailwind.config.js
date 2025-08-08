@@ -6,6 +6,10 @@ module.exports = {
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
     './src/features/**/*.{js,ts,jsx,tsx,mdx}',
   ],
+  safelist: [
+    'font-raleway',
+    'font-sourcesans',
+  ],
   theme: {
     extend: {
       colors: {
@@ -48,7 +52,7 @@ module.exports = {
         },
       },
       fontFamily: {
-        raleway: ['Raleway', 'sans-serif'],
+        raleway: ['var(--font-raleway)', 'Raleway', 'sans-serif'],
         sourcesans: ['"Source Sans Pro"', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
       },
