@@ -19,12 +19,14 @@ import { getColorModeClasses } from '@/shared/types';
 interface TipTapEditorProps {
   content: string;
   onUpdate: (content: string) => void;
+  onHashtagComplete?: (hashtag: string) => void;
   placeholder?: string;
 }
 
 export const TipTapEditor: React.FC<TipTapEditorProps> = ({
   content,
   onUpdate,
+  onHashtagComplete,
   placeholder = 'Start typing...',
 }) => {
   const { colorMode } = useUIStore();
@@ -47,6 +49,33 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
       onUpdate(editor.getHTML());
     },
   });
+
+  // Handle keyboard events for hashtag completion
+  useEffect(() => {
+    if (!editor || !onHashtagComplete) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Check for space or enter key
+      if (event.key === ' ' || event.key === 'Enter') {
+        const { from } = editor.state.selection;
+        const textBeforeCursor = editor.state.doc.textBetween(0, from);
+        
+        // Find the last hashtag before the cursor
+        const hashtagMatch = textBeforeCursor.match(/#(\w+)$/);
+        if (hashtagMatch) {
+          const hashtag = hashtagMatch[1];
+          onHashtagComplete(hashtag);
+        }
+      }
+    };
+
+    const element = editor.view.dom;
+    element.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      element.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [editor, onHashtagComplete]);
 
   // Update content when it changes externally
   useEffect(() => {

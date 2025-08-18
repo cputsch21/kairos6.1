@@ -22,6 +22,8 @@ export const NoteEditor: React.FC = () => {
   const {
     notes,
     currentNoteId,
+    isLoading,
+    hydrate,
     createNote,
     updateNote,
     updateNoteTags,
@@ -36,13 +38,10 @@ export const NoteEditor: React.FC = () => {
   // Initialize keyboard shortcuts
   useKeyboardShortcuts();
 
-  // Create initial note if none exist
+  // Hydrate notes from IndexedDB on mount (today by default)
   useEffect(() => {
-    if (notes.length === 0) {
-      console.log('Creating initial note');
-      createNote();
-    }
-  }, [notes.length, createNote]);
+    void hydrate();
+  }, [hydrate]);
 
   const currentNote = getCurrentNote();
   const todayNotes = getNotesForToday();
@@ -54,6 +53,18 @@ export const NoteEditor: React.FC = () => {
     }
   };
 
+  // Handle hashtag completion (when user finishes typing a hashtag)
+  const handleHashtagComplete = (hashtag: string) => {
+    if (currentNote && currentNoteId) {
+      const existingTags = currentNote.tags || [];
+      // Only add if it's not already a tag
+      if (!existingTags.includes(hashtag)) {
+        const newTags = [...existingTags, hashtag];
+        updateNoteTags(currentNoteId, newTags);
+      }
+    }
+  };
+
   // Handle tag deletion
   const handleTagDelete = (tagToDelete: string) => {
     if (currentNote && currentNoteId) {
@@ -62,13 +73,12 @@ export const NoteEditor: React.FC = () => {
     }
   };
 
-  // Show loading state while no note exists
-  if (!currentNote) {
-    console.log('No current note:', { notesLength: notes.length, currentNoteId });
+  // Loading state
+  if (isLoading) {
     return (
       <div className={`min-h-screen ${colors.bg} flex items-center justify-center`}>
         <div className={`text-lg ${colors.textSecondary} font-sans`}>
-          Loading... ({notes.length} notes)
+          Loading...
         </div>
       </div>
     );
@@ -85,9 +95,11 @@ export const NoteEditor: React.FC = () => {
           {/* Editor Content Container */}
           <div className="relative min-h-[60vh]">
             {/* Date Display - positioned above text editor aligned to right edge */}
-            <div className="flex justify-end mb-4">
-              <DateDisplay date={currentNote.date} />
-            </div>
+            {currentNote && (
+              <div className="flex justify-end mb-4">
+                <DateDisplay date={currentNote.date} />
+              </div>
+            )}
 
             {/* Tag Bar Space - always present, 30px below date */}
             <div className="mb-4 min-h-[40px] flex items-center">
@@ -123,12 +135,14 @@ export const NoteEditor: React.FC = () => {
                       </button>
                     </div>
 
-                    <TagBar
-                      isOpen={isTagBarOpen}
-                      onToggle={toggleTagBar}
-                      tags={currentNote.tags}
-                      onTagDelete={handleTagDelete}
-                    />
+                    {currentNote && (
+                      <TagBar
+                        isOpen={isTagBarOpen}
+                        onToggle={toggleTagBar}
+                        tags={currentNote.tags}
+                        onTagDelete={handleTagDelete}
+                      />
+                    )}
                   </div>
                 )}
               </AnimatePresence>
@@ -168,22 +182,25 @@ export const NoteEditor: React.FC = () => {
             </div>
 
             {/* Editor Content - no border */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={currentNote.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.3 }}
-                className="min-h-[50vh]"
-              >
-                <TipTapEditor
-                  content={currentNote.content}
-                  onUpdate={handleContentUpdate}
-                  placeholder="Start typing..."
-                />
-              </motion.div>
-            </AnimatePresence>
+            {currentNote && (
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentNote.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.3 }}
+                  className="min-h-[50vh]"
+                >
+                  <TipTapEditor
+                    content={currentNote.content}
+                    onUpdate={handleContentUpdate}
+                    placeholder="Start typing..."
+                    onHashtagComplete={handleHashtagComplete}
+                  />
+                </motion.div>
+              </AnimatePresence>
+            )}
           </div>
         </div>
       </div>

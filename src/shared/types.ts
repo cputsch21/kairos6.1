@@ -2,12 +2,16 @@
  * Shared types for Kairos application
  */
 
+import type { SyncStatus } from '@/shared/persistence/types';
+
 export interface Note {
   id: string;
+  userId: string;
   content: string;
   date: string; // ISO date string (YYYY-MM-DD)
   title: string; // Computed from first line or first 20 chars
   tags: string[];
+  syncStatus: SyncStatus;
   createdAt: string; // ISO timestamp
   updatedAt: string; // ISO timestamp
 }

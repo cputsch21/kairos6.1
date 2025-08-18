@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Raleway } from 'next/font/google';
 import './globals.css';
+import { OfflinePill } from '@/shared/ui/OfflinePill';
 
 const raleway = Raleway({
   subsets: ['latin'],
@@ -27,6 +28,7 @@ export default function RootLayout({
       </head>
       <body className={`antialiased ${raleway.variable}`}>
         {children}
+        <OfflinePill />
       </body>
     </html>
   );

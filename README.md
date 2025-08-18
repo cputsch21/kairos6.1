@@ -734,3 +734,11 @@ Kairos blends journaling, note taking, task capture, personal principles, and AI
 **Any change requires explicit update here before engineering begins.**
 
 **Ready to break down into Features → Epics → Tickets on your call.**
+
+## Environment Requirements & Storage Warning
+
+- **Node**: 20.x only. Use `nvm install 20 && nvm use 20`. The repo contains `.nvmrc`.
+- Do **not** develop from iCloud/Dropbox/OneDrive paths. These services can offload
+  files from `node_modules` and cause runtime errors in Next.js. Keep the project
+  in a local directory (e.g., `~/code/kairos`).
+- Clean reinstall: `npm run reinstall`
