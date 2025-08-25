@@ -15,6 +15,7 @@ interface UIStore {
   showCarouselDot: boolean;
   carouselDotPosition: number;
   carouselDotTotal: number;
+  isEthosOpen: boolean;
 
   // Actions
   setColorMode: (mode: ColorMode) => void;
@@ -27,6 +28,8 @@ interface UIStore {
   setDatePickerOpen: (open: boolean) => void;
   showCarouselDotIndicator: (position: number, total: number) => void;
   hideCarouselDotIndicator: () => void;
+  toggleEthosPanel: () => void;
+  setEthosOpen: (open: boolean) => void;
 }
 
 export const useUIStore = create<UIStore>((set) => ({
@@ -39,6 +42,7 @@ export const useUIStore = create<UIStore>((set) => ({
   showCarouselDot: false,
   carouselDotPosition: 0,
   carouselDotTotal: 0,
+  isEthosOpen: false,
 
   // Actions
   setColorMode: (mode: ColorMode) => {
@@ -92,6 +96,14 @@ export const useUIStore = create<UIStore>((set) => ({
 
   hideCarouselDotIndicator: () => {
     set({ showCarouselDot: false });
+  },
+
+  toggleEthosPanel: () => {
+    set((state) => ({ isEthosOpen: !state.isEthosOpen }));
+  },
+
+  setEthosOpen: (open: boolean) => {
+    set({ isEthosOpen: open });
   },
 }));
 

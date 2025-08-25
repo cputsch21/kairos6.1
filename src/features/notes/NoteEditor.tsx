@@ -17,8 +17,18 @@ import { TipTapEditor } from './TipTapEditor';
 import { DateDisplay } from './DateDisplay';
 import { TagBar } from './TagBar';
 import { CarouselDot } from './CarouselDot';
+import RightDrawer, { DrawerPushWidth } from '@/shared/ui/RightDrawer';
+import { EthosPanel } from '@/features/ethos/EthosPanel';
 
 export const NoteEditor: React.FC = () => {
+  console.log('NoteEditor: Component rendering');
+  
+  const [isClient, setIsClient] = useState(false);
+  
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+  
   const {
     notes,
     currentNoteId,
@@ -31,20 +41,27 @@ export const NoteEditor: React.FC = () => {
     getNotesForToday,
   } = useNotesStore();
 
-  const { colorMode, isTagBarOpen, toggleTagBar, setTagBarOpen } = useUIStore();
+  const { colorMode, isTagBarOpen, toggleTagBar, setTagBarOpen, isEthosOpen, toggleEthosPanel } = useUIStore();
   const colors = getColorModeClasses(colorMode);
   const [isEditorHovered, setIsEditorHovered] = useState(false);
+
+  console.log('NoteEditor: Store state:', { notes, currentNoteId, isLoading, colorMode });
 
   // Initialize keyboard shortcuts
   useKeyboardShortcuts();
 
   // Hydrate notes from IndexedDB on mount (today by default)
   useEffect(() => {
-    void hydrate();
-  }, [hydrate]);
+    if (isClient) {
+      console.log('NoteEditor: Hydrating notes...');
+      void hydrate();
+    }
+  }, [hydrate, isClient]);
 
   const currentNote = getCurrentNote();
   const todayNotes = getNotesForToday();
+
+  console.log('NoteEditor: Current note and today notes:', { currentNote, todayNotes });
 
   // Handle note content updates
   const handleContentUpdate = (content: string) => {
@@ -75,6 +92,7 @@ export const NoteEditor: React.FC = () => {
 
   // Loading state
   if (isLoading) {
+    console.log('NoteEditor: Showing loading state');
     return (
       <div className={`min-h-screen ${colors.bg} flex items-center justify-center`}>
         <div className={`text-lg ${colors.textSecondary} font-sans`}>
@@ -84,13 +102,15 @@ export const NoteEditor: React.FC = () => {
     );
   }
 
+  console.log('NoteEditor: Rendering main content');
+
   return (
-    <div className="min-h-screen relative" style={{ background: 'linear-gradient(90deg, #FFF 0%, #F2F6F8 100%)' }}>
+    <div className="relative min-h-screen" style={{ background: 'linear-gradient(90deg, #FFF 0%, #F2F6F8 100%)' }}>
       {/* Carousel Dot */}
       <CarouselDot />
 
       {/* Main Editor Container */}
-      <div className="flex justify-center items-center min-h-screen">
+      <div className="flex justify-center items-start pt-16 transition-[padding-right] duration-200" style={{ paddingRight: isEthosOpen ? DrawerPushWidth : 0 }}>
         <div className="relative w-full max-w-[1000px] px-6">
           {/* Editor Content Container */}
           <div className="relative min-h-[60vh]">
@@ -201,84 +221,87 @@ export const NoteEditor: React.FC = () => {
                 </motion.div>
               </AnimatePresence>
             )}
+
+            {/* Empty State - rendered inside the main container */}
+            {todayNotes.length === 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                className="text-center max-w-md mx-auto px-6"
+              >
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
+                  className="mb-8"
+                >
+                  <div className="w-20 h-20 mx-auto bg-primary-100 rounded-full flex items-center justify-center">
+                    <svg
+                      className="w-10 h-10 text-primary-400"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+                      />
+                    </svg>
+                  </div>
+                </motion.div>
+
+                <motion.h1
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.3 }}
+                  className={`text-3xl font-bold ${colors.text} mb-4 font-sans`}
+                >
+                  Start your day
+                </motion.h1>
+
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.4 }}
+                  className={`text-lg ${colors.textSecondary} mb-8 leading-relaxed font-sans`}
+                >
+                  Capture your thoughts, ideas, and reflections for today. 
+                  Create your first note to begin your daily chapter.
+                </motion.p>
+
+                <motion.button
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.5 }}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={createNote}
+                  className="bg-primary-400 text-white px-8 py-3 rounded-lg font-medium text-lg shadow-lg hover:bg-primary-500 transition-all duration-200 hover:shadow-xl font-sans"
+                >
+                  Create Your First Note
+                </motion.button>
+
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.6 }}
+                  className={`text-sm ${colors.textSecondary} mt-4 font-sans`}
+                >
+                  Or press ⌘+→ to create a new note
+                </motion.p>
+              </motion.div>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Empty State */}
-      {todayNotes.length === 0 && (
-        <div className={`min-h-screen ${colors.bg} flex items-center justify-center`}>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="text-center max-w-md mx-auto px-6"
-          >
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-              className="mb-8"
-            >
-              <div className="w-20 h-20 mx-auto bg-primary-100 rounded-full flex items-center justify-center">
-                <svg
-                  className="w-10 h-10 text-primary-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-                  />
-                </svg>
-              </div>
-            </motion.div>
-
-            <motion.h1
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.3 }}
-              className={`text-3xl font-bold ${colors.text} mb-4 font-sans`}
-            >
-              Start your day
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.4 }}
-              className={`text-lg ${colors.textSecondary} mb-8 leading-relaxed font-sans`}
-            >
-              Capture your thoughts, ideas, and reflections for today. 
-              Create your first note to begin your daily chapter.
-            </motion.p>
-
-            <motion.button
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.5 }}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={createNote}
-              className="bg-primary-400 text-white px-8 py-3 rounded-lg font-medium text-lg shadow-lg hover:bg-primary-500 transition-all duration-200 hover:shadow-xl font-sans"
-            >
-              Create Your First Note
-            </motion.button>
-
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.6 }}
-              className={`text-sm ${colors.textSecondary} mt-4 font-sans`}
-            >
-              Or press ⌘+→ to create a new note
-            </motion.p>
-          </motion.div>
-        </div>
-      )}
+      {/* Ethos Drawer */}
+      <RightDrawer isOpen={isEthosOpen} onClose={toggleEthosPanel} width={DrawerPushWidth}>
+        <EthosPanel />
+      </RightDrawer>
     </div>
   );
 };

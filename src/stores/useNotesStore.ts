@@ -6,8 +6,11 @@ import { create } from 'zustand';
 import { v4 as uuidv4 } from 'uuid';
 import { Note, NoteStore, getTodayString, generateNoteTitle } from '@/shared/types';
 import { ANONYMOUS_USER_ID } from '@/shared/persistence/types';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { getNotesByDate, createNoteRecord, putNote as repoPutNote, deleteNote as repoDeleteNote, listTagsForNote, getOrCreateTag, linkTag, unlinkTag } from '@/services/storage/localRepo';
 import { debounce } from '@/utils/debounce';
+import { queueCreateNote, queueUpsertNote, queueDeleteNote } from '@/services/sync/syncQueue';
+import { syncManager } from '@/services/sync/syncManager';
 
 interface NotesStore extends NoteStore {
   // Actions
@@ -35,10 +38,21 @@ export const useNotesStore = create<NotesStore>((set, get) => ({
 
   // Actions
   hydrate: async (date?: string) => {
+    // Check if we're on the client side
+    if (typeof window === 'undefined') {
+      console.log('NotesStore: Skipping hydration on server side');
+      return;
+    }
+    
+    console.log('NotesStore: Starting hydration with date:', date);
     const targetDate = date || getTodayString();
     set({ isLoading: true });
     try {
-      const noteRecords = await getNotesByDate(ANONYMOUS_USER_ID, targetDate);
+      console.log('NotesStore: Getting notes by date:', targetDate);
+      const userId = useAuthStore.getState().getUserId();
+      const noteRecords = await getNotesByDate(userId, targetDate);
+      console.log('NotesStore: Retrieved note records:', noteRecords);
+      
       // Resolve tags per note
       const notes: Note[] = await Promise.all(
         noteRecords.map(async (nr) => {
@@ -56,8 +70,11 @@ export const useNotesStore = create<NotesStore>((set, get) => ({
           } as Note;
         })
       );
+      console.log('NotesStore: Processed notes with tags:', notes);
       set({ notes, isLoading: false, error: null, currentNoteId: notes[0]?.id ?? null });
+      console.log('NotesStore: Hydration complete');
     } catch (e: any) {
+      console.error('NotesStore: Hydration error:', e);
       set({ isLoading: false, error: e?.message || 'Failed to hydrate notes' });
     }
   },
@@ -67,10 +84,18 @@ export const useNotesStore = create<NotesStore>((set, get) => ({
   },
 
   createNote: () => {
+    // Check if we're on the client side
+    if (typeof window === 'undefined') {
+      console.log('NotesStore: Skipping note creation on server side');
+      return;
+    }
+    
+    console.log('NotesStore: Creating new note');
     const today = getTodayString();
+    const userId = useAuthStore.getState().getUserId();
     // Create in IDB first
     void (async () => {
-      const record = await createNoteRecord(ANONYMOUS_USER_ID, today);
+      const record = await createNoteRecord(userId, today);
       const newNote: Note = {
         id: record.id,
         userId: record.userId,
@@ -87,6 +112,10 @@ export const useNotesStore = create<NotesStore>((set, get) => ({
         currentNoteId: newNote.id,
         error: null,
       }));
+      // Queue for sync (create)
+      await queueCreateNote(userId, newNote.id);
+      syncManager.start();
+      console.log('NotesStore: New note created:', newNote);
     })();
   },
 
@@ -104,8 +133,11 @@ export const useNotesStore = create<NotesStore>((set, get) => ({
       ),
     }));
 
-    // Debounced write-through to IDB
+    // Debounced write-through to IDB and schedule sync
     debouncedSaveNote(id, get);
+    const userId = useAuthStore.getState().getUserId();
+    void queueUpsertNote(userId, id);
+    syncManager.start();
   },
 
   updateNoteTags: (id: string, tags: string[]) => {
@@ -200,6 +232,9 @@ export const useNotesStore = create<NotesStore>((set, get) => ({
   deleteNote: (id: string) => {
     void (async () => {
       await repoDeleteNote(id);
+      const userId = useAuthStore.getState().getUserId();
+      await queueDeleteNote(userId, id);
+      syncManager.start();
       set((state) => {
         const updatedNotes = state.notes.filter((note) => note.id !== id);
         const todayNotes = updatedNotes.filter((note) => note.date === getTodayString());

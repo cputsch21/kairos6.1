@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { Raleway } from 'next/font/google';
 import './globals.css';
 import { OfflinePill } from '@/shared/ui/OfflinePill';
+import { LogoutButton } from '@/shared/ui/LogoutButton';
+import GlobalShortcuts from '@/shared/ui/GlobalShortcuts';
 
 const raleway = Raleway({
   subsets: ['latin'],
@@ -27,8 +29,10 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;700&family=Source+Sans+Pro:wght@400;700&display=swap" rel="stylesheet" />
       </head>
       <body className={`antialiased ${raleway.variable}`}>
+        <GlobalShortcuts />
         {children}
         <OfflinePill />
+        <LogoutButton />
       </body>
     </html>
   );

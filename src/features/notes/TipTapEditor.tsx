@@ -29,6 +29,8 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
   onHashtagComplete,
   placeholder = 'Start typing...',
 }) => {
+  console.log('TipTapEditor: Component rendering with content:', content);
+  
   const { colorMode } = useUIStore();
   const colors = getColorModeClasses(colorMode);
 
@@ -46,9 +48,12 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
       },
     },
     onUpdate: ({ editor }) => {
+      console.log('TipTapEditor: Content updated');
       onUpdate(editor.getHTML());
     },
   });
+
+  console.log('TipTapEditor: Editor instance:', editor);
 
   // Handle keyboard events for hashtag completion
   useEffect(() => {
@@ -80,6 +85,7 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
   // Update content when it changes externally
   useEffect(() => {
     if (editor && editor.getHTML() !== content) {
+      console.log('TipTapEditor: Updating content externally');
       editor.commands.setContent(content);
     }
   }, [content, editor]);
@@ -93,8 +99,11 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
   }, [colorMode, editor]);
 
   if (!editor) {
+    console.log('TipTapEditor: No editor instance, returning null');
     return null;
   }
+
+  console.log('TipTapEditor: Rendering editor content');
 
   return (
     <motion.div

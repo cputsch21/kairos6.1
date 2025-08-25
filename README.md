@@ -153,6 +153,66 @@ It blends journaling, note taking, task capture, principles, and AI-powered refl
 ---
 
 ## **6.**
+### Supabase Auth Setup
+
+1. Create a Supabase project and enable Email/Password auth.
+2. Add these env vars to `.env.local`:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=your-project-url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+```
+
+3. Run dev server: `npm run dev`
+
+Auth routes:
+- `/auth/login`
+- `/auth/signup`
+
+Auth notes:
+- Session managed in Zustand: `useAuthStore`
+- Route guard via `AuthGate` wraps `src/app/page.tsx`
+- Logout button rendered in `src/app/layout.tsx`
+
+### Supabase Database Schema & RLS
+
+Migrations live in `supabase/migrations/`.
+
+Tables:
+- `notes(id, user_id, date, title, content, created_at, updated_at)`
+- `tasks(id, user_id, note_id, content, completed, due_date, created_at, updated_at)`
+- `tags(id, user_id, name, name_lc, created_at, updated_at)` (unique per user on `name_lc`)
+- `note_tags(id, user_id, note_id, tag_id, created_at, updated_at)` (unique `(note_id, tag_id)`)
+- `ethos(user_id pk, content, updated_at)`
+- `user_profile(user_id pk, goals, beliefs, family, kai_context, updated_at)`
+
+Indexes:
+- Notes: `user_id`, `(user_id, date)`, `updated_at`
+- Tasks: `user_id`, `note_id`, `(user_id, completed)`, `updated_at`
+- Tags: `user_id`, `name_lc`
+- Note_Tags: `user_id`, `note_id`, `tag_id`
+
+RLS policies: enabled on all tables, CRUD permitted only when `auth.uid() = user_id`.
+
+Apply locally with Supabase CLI:
+1. Install CLI: `npm i -g supabase`
+2. Start local stack: `supabase start`
+3. Apply migrations: `supabase db reset` (or `supabase db push`)
+
+Apply in hosted Supabase:
+1. Open SQL Editor in your project
+2. Paste contents of `supabase/migrations/20250901_initial_schema.sql`
+3. Run
+
+### Note Sync (MVP)
+
+- Local edits are written to IndexedDB immediately and marked `pending`.
+- A background sync manager batches and pushes pending note ops to Supabase with exponential backoff.
+- Temp IDs: if a local note id starts with `temp_`, the server insert returns a real id; the store updates references.
+- Last-write-wins using `updated_at`. We prevent overwriting newer server content and never replace non-empty content with empty.
+- Realtime subscription applies remote INSERT/UPDATE/DELETE to the store using LWW safeguards.
+- Online/offline: sync pauses offline (browser events) and resumes with backoff online.
+
 
 ## **Architecture / Stack**
 

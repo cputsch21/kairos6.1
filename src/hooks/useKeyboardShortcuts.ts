@@ -1,3 +1,4 @@
+"use client";
 /**
  * Keyboard Shortcuts Hook
  * 
@@ -11,7 +12,7 @@ import { useUIStore } from '@/stores/useUIStore';
 
 export const useKeyboardShortcuts = () => {
   const { createNote, navigateToPrevious, navigateToNext, hasMultipleNotes, getCurrentNoteIndex, getNotesForToday } = useNotesStore();
-  const { showCarouselDotIndicator } = useUIStore();
+  const { showCarouselDotIndicator, toggleEthosPanel } = useUIStore();
   const lastKeyPressTime = useRef<number>(0);
   const DEBOUNCE_TIME = 100; // 100ms debounce
 
@@ -29,6 +30,11 @@ export const useKeyboardShortcuts = () => {
       if (!cmdKey) return;
 
       switch (event.key) {
+        case 'e':
+        case 'E':
+          event.preventDefault();
+          toggleEthosPanel();
+          break;
         case 'ArrowRight':
           event.preventDefault();
           if (hasMultipleNotes()) {
@@ -61,17 +67,13 @@ export const useKeyboardShortcuts = () => {
       }
     };
 
-    // Add event listener
     document.addEventListener('keydown', handleKeyDown);
-
-    // Cleanup
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [createNote, navigateToPrevious, navigateToNext, hasMultipleNotes, getCurrentNoteIndex, getNotesForToday, showCarouselDotIndicator]);
+  }, [createNote, navigateToPrevious, navigateToNext, hasMultipleNotes, getCurrentNoteIndex, getNotesForToday, showCarouselDotIndicator, toggleEthosPanel]);
 
   return {
-    // Expose methods for manual triggering if needed
     createNote,
     navigateToPrevious,
     navigateToNext,

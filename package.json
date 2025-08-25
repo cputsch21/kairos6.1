@@ -17,6 +17,7 @@
     "reinstall": "npm run clean && npm ci"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.56.0",
     "@tiptap/extension-highlight": "^2.1.0",
     "@tiptap/extension-placeholder": "^2.1.0",
     "@tiptap/pm": "^2.1.0",
